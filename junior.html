@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>🎄 Собери новогоднюю открытку! 🎄</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(180deg, #0a1a3a 0%, #1a3a5a 50%, #0a2a4a 100%);
+    color: #f5e6c8;
+    overflow: hidden;
+    position: relative;
+  }
+  
+  .snowflake-bg {
+    position: fixed; top: -10px; color: #fff;
+    user-select: none; pointer-events: none;
+    animation: fall linear infinite; z-index: 1;
+    text-shadow: 0 0 5px rgba(255,255,255,0.7);
+  }
+  @keyframes fall {
+    0%   { transform: translateY(0) translateX(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(105vh) translateX(50px) rotate(360deg); opacity: 0.3; }
+  }
+
+  .garland {
+    position: fixed; top: 0; left: 0; right: 0; height: 26px;
+    background: repeating-linear-gradient(90deg,
+      transparent 0 40px, #ff4444 40px 50px, transparent 50px 80px,
+      #44ff44 80px 90px, transparent 90px 120px, #ffdd44 120px 130px,
+      transparent 130px 160px, #4488ff 160px 170px, transparent 170px 200px);
+    border-bottom: 3px solid #2a1a0a; z-index: 2;
+    animation: blink 2s infinite;
+  }
+  @keyframes blink {
+    0%, 100% { filter: brightness(1); }
+    50%      { filter: brightness(1.6) drop-shadow(0 0 8px #fff); }
+  }
+
+  .container {
+    max-width: 1500px; margin: 32px auto 12px; padding: 14px;
+    background: rgba(20, 30, 60, 0.88);
+    border: 3px solid #c9a961; border-radius: 18px;
+    box-shadow: 0 0 30px rgba(201, 169, 97, 0.4);
+    position: relative; z-index: 10;
+    height: calc(100vh - 44px);
+    display: flex;
+    flex-direction: column;
+  }
+  h1 {
+    text-align: center; color: #ffd966; font-size: 1.4em;
+    text-shadow: 0 0 10px #ff6b6b, 2px 2px 0 #2a1a0a; margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+
+  .game-screen { display: none; flex: 1; flex-direction: column; min-height: 0; }
+  .game-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px; padding: 6px 14px;
+    background: rgba(0,0,0,0.35); border-radius: 10px;
+    border: 1px solid #c9a961;
+    flex-shrink: 0;
+  }
+  .progress { color: #ffd966; font-size: 1em; font-weight: bold; }
+  .back-btn {
+    background: #2a4a6a; color: #f5e6c8;
+    border: 2px solid #c9a961; padding: 5px 12px;
+    border-radius: 8px; cursor: pointer; font-size: 0.88em;
+  }
+  .back-btn:hover { background: #3a5a8a; }
+
+  .game-content {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .question-area {
+    background: rgba(245, 230, 200, 0.96);
+    color: #2a1a0a;
+    padding: 14px;
+    border-radius: 12px;
+    border: 3px solid #c9a961;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .level-title { font-size: 1.15em; font-weight: bold; color: #2a1a0a; flex-shrink: 0; }
+  .level-desc { font-size: 0.85em; margin-bottom: 6px; color: #555; font-style: italic; flex-shrink: 0; }
+  .question-text { font-size: 1em; margin-bottom: 8px; font-weight: bold; line-height: 1.25; flex-shrink: 0; }
+  .task-info {
+    background: rgba(201, 169, 97, 0.18);
+    border: 2px solid #c9a961;
+    border-radius: 8px;
+    padding: 5px 12px;
+    margin-bottom: 8px;
+    font-size: 0.9em;
+    color: #2a1a0a;
+    flex-shrink: 0;
+  }
+  .task-info b { color: #c0392b; }
+
+  .answers-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    flex: 1;
+    align-content: center;
+  }
+  .answer-block {
+    background: rgba(0,0,0,0.4);
+    border: 2px solid #c9a961;
+    border-radius: 8px;
+    padding: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.88em;
+    text-align: center;
+    color: white;
+    font-weight: bold;
+  }
+  .answer-block:hover { transform: scale(1.05); box-shadow: 0 3px 10px rgba(255, 217, 102, 0.5); }
+  .answer-block.selected {
+    background: rgba(42, 122, 42, 0.75) !important;
+    border-color: #2a7a2a;
+    box-shadow: 0 0 20px rgba(42, 122, 42, 0.8);
+  }
+
+  /* ===== ОБЛАСТЬ БЛОКОВ: растягивается на всё свободное место ===== */
+  .scattered-area {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    background: rgba(255,255,255,0.5);
+    border: 2px dashed #c9a961;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+  
+  /* ===== SCRATCH-БЛОКИ ===== */
+  .scattered-block {
+    position: absolute;
+    max-width: 150px;
+    padding: 6px 10px;
+    color: white;
+    font-weight: bold;
+    font-size: 0.72em;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+    transition: transform 0.2s, box-shadow 0.2s, opacity 0.3s;
+    user-select: none;
+    z-index: 5;
+    word-wrap: break-word;
+    transform: translate(-50%, -50%);
+  }
+  
+  .scattered-block.shape-hat { border-radius: 16px 16px 6px 6px; padding-top: 12px; }
+  .scattered-block.shape-hat::after {
+    content: ''; position: absolute; bottom: -6px; left: 18px;
+    width: 18px; height: 6px; background: inherit; border-radius: 0 0 8px 8px;
+  }
+  
+  .scattered-block.shape-stack { border-radius: 4px; }
+  .scattered-block.shape-stack::before {
+    content: ''; position: absolute; top: -4px; left: 18px;
+    width: 18px; height: 4px; background: inherit; border-radius: 4px 4px 0 0;
+  }
+  .scattered-block.shape-stack::after {
+    content: ''; position: absolute; bottom: -4px; left: 18px;
+    width: 18px; height: 4px; background: inherit; border-radius: 0 0 8px 8px;
+  }
+  
+  .scattered-block.shape-cblock {
+    border-radius: 4px; padding-left: 24px; text-align: left; min-height: 40px;
+  }
+  .scattered-block.shape-cblock::before {
+    content: ''; position: absolute; top: -4px; left: 18px;
+    width: 18px; height: 4px; background: inherit; border-radius: 4px 4px 0 0;
+  }
+  .scattered-block.shape-cblock::after {
+    content: '↻'; position: absolute; bottom: 4px; right: 6px;
+    font-size: 1em; opacity: 0.7;
+  }
+  .scattered-block.shape-cblock .c-pocket {
+    position: absolute; left: 0; top: 100%; height: 12px; width: 16px;
+    background: inherit; border-radius: 0 0 0 4px; opacity: 0.85;
+  }
+  
+  .scattered-block.shape-condition {
+    border-radius: 4px; padding-left: 24px; text-align: left; min-height: 40px;
+  }
+  .scattered-block.shape-condition::before {
+    content: ''; position: absolute; top: -4px; left: 18px;
+    width: 18px; height: 4px; background: inherit; border-radius: 4px 4px 0 0;
+  }
+  .scattered-block.shape-condition .diamond {
+    display: inline-block; width: 12px; height: 12px;
+    background: rgba(255,255,255,0.4); transform: rotate(45deg);
+    margin: 0 3px; vertical-align: middle; border-radius: 2px;
+  }
+  
+  .scattered-block:hover {
+    transform: translate(-50%, -50%) scale(1.1);
+    box-shadow: 0 5px 15px rgba(255, 217, 102, 0.7);
+    z-index: 10;
+  }
+  .scattered-block.used {
+    opacity: 0.2; pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+
+  .right-panel { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+
+  .program-area {
+    background: rgba(255,255,255,0.97);
+    border-radius: 12px;
+    padding: 12px;
+    border: 3px solid #c9a961;
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .program-title { color: #2a1a0a; font-size: 1em; margin-bottom: 8px; font-weight: bold; }
+  .program-blocks { display: flex; flex-direction: column; gap: 0; min-height: 60px; }
+  
+  .scratch-block {
+    padding: 6px 12px;
+    color: white; font-weight: bold; font-size: 0.8em;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+    animation: blockAppear 0.4s ease-out;
+    position: relative; text-align: center; line-height: 1.25;
+  }
+  .scratch-block.shape-hat { border-radius: 16px 16px 6px 6px; padding-top: 12px; }
+  .scratch-block.shape-hat::after {
+    content: ''; position: absolute; bottom: -6px; left: 18px;
+    width: 18px; height: 6px; background: inherit; border-radius: 0 0 8px 8px;
+  }
+  .scratch-block.shape-stack { border-radius: 4px; margin-top: 6px; }
+  .scratch-block.shape-stack::before {
+    content: ''; position: absolute; top: -4px; left: 18px;
+    width: 18px; height: 4px; background: inherit; border-radius: 4px 4px 0 0;
+  }
+  .scratch-block.shape-stack::after {
+    content: ''; position: absolute; bottom: -4px; left: 18px;
+    width: 18px; height: 4px; background: inherit; border-radius: 0 0 8px 8px;
+  }
+  .scratch-block.shape-cblock { border-radius: 4px; margin-top: 6px; padding-left: 24px; text-align: left; min-height: 38px; }
+  .scratch-block.shape-cblock::before {
+    content: ''; position: absolute; top: -4px; left: 18px;
+    width: 18px; height: 4px; background: inherit; border-radius: 4px 4px 0 0;
+  }
+  .scratch-block.shape-cblock::after {
+    content: '↻'; position: absolute; bottom: 4px; right: 6px; font-size: 1em; opacity: 0.7;
+  }
+  .scratch-block.shape-cblock .c-pocket {
+    position: absolute; left: 0; top: 100%; height: 10px; width: 16px;
+    background: inherit; border-radius: 0 0 0 4px; opacity: 0.85;
+  }
+  .scratch-block.shape-condition { border-radius: 4px; margin-top: 6px; padding-left: 24px; text-align: left; min-height: 38px; }
+  .scratch-block.shape-condition::before {
+    content: ''; position: absolute; top: -4px; left: 18px;
+    width: 18px; height: 4px; background: inherit; border-radius: 4px 4px 0 0;
+  }
+  .scratch-block.shape-condition .diamond {
+    display: inline-block; width: 11px; height: 11px; background: rgba(255,255,255,0.4);
+    transform: rotate(45deg); margin: 0 3px; vertical-align: middle; border-radius: 2px;
+  }
+  .scratch-block.indented { margin-left: 22px; max-width: calc(100% - 28px); }
+  
+  @keyframes blockAppear {
+    from { opacity: 0; transform: translateX(-15px) scale(0.9); }
+    to   { opacity: 1; transform: translateX(0) scale(1); }
+  }
+
+  .counter-display {
+    background: rgba(0,0,0,0.35); border: 2px solid #c9a961; border-radius: 8px;
+    padding: 8px; text-align: center; color: #ffd966; font-size: 1em; font-weight: bold;
+    flex-shrink: 0;
+  }
+
+  .throw-area { text-align: center; position: relative; flex-shrink: 0; padding-top: 4px; }
+  .throw-btn {
+    width: 64px; height: 64px;
+    background: radial-gradient(circle at 30% 30%, #ffffff 0%, #e0f0ff 50%, #b0d4f1 100%);
+    border: 3px solid #ffd966; border-radius: 50%; cursor: pointer; font-size: 2em;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 15px rgba(255, 217, 102, 0.5);
+    transition: transform 0.2s; user-select: none; position: relative; z-index: 10;
+  }
+  .throw-btn:hover { transform: scale(1.1); }
+  .throw-btn.pressing { background: radial-gradient(circle at 30% 30%, #ffd966 0%, #ffaa00 100%); transform: scale(0.95); }
+  .throw-hint { color: #c9a961; font-size: 0.8em; margin-top: 4px; }
+  
+  .power-indicator {
+    position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 3px; opacity: 0; transition: opacity 0.2s;
+  }
+  .power-indicator.visible { opacity: 1; }
+  .power-bar { width: 6px; height: 13px; background: #ffd966; border-radius: 2px; transition: all 0.1s; }
+  .power-bar.active { background: #ff6b6b; }
+
+  #trajectory-svg {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    pointer-events: none; z-index: 999; display: none;
+  }
+  .trajectory-line {
+    fill: none; stroke: #ffd966; stroke-width: 4; stroke-dasharray: 12 6;
+    animation: dashMove 0.4s linear infinite;
+    filter: drop-shadow(0 0 10px rgba(255, 217, 102, 0.9));
+  }
+  @keyframes dashMove { to { stroke-dashoffset: -18; } }
+  .crosshair { stroke: #ffd966; stroke-width: 3; filter: drop-shadow(0 0 8px rgba(255, 217, 102, 1)); }
+  .crosshair-circle {
+    fill: none; stroke: #ffd966; stroke-width: 3;
+    filter: drop-shadow(0 0 10px rgba(255, 217, 102, 1));
+    animation: pulse 0.8s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { r: 18; opacity: 1; } 50% { r: 24; opacity: 0.6; } }
+
+  .flying-snowball {
+    position: fixed; pointer-events: none; z-index: 1000;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e0f0ff 40%, #b0d4f1 100%);
+    box-shadow: 0 0 15px rgba(255,255,255,0.9), 0 0 30px rgba(255,255,255,0.5);
+  }
+
+  .miss-message {
+    position: fixed; pointer-events: none; z-index: 1001;
+    background: rgba(192, 57, 43, 0.92); color: white;
+    padding: 8px 16px; border-radius: 20px; font-size: 1em; font-weight: bold;
+    animation: missFloat 1.2s ease-out forwards;
+  }
+  @keyframes missFloat {
+    0%   { opacity: 0; transform: translateY(0) scale(0.8); }
+    20%  { opacity: 1; transform: translateY(-10px) scale(1); }
+    100% { opacity: 0; transform: translateY(-60px) scale(1.1); }
+  }
+
+  .transition-screen {
+    display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.92); z-index: 100; justify-content: center;
+    align-items: center; flex-direction: column;
+  }
+  .transition-screen.show { display: flex; }
+  .transition-content {
+    background: rgba(20, 30, 60, 0.97); border: 3px solid #c9a961; border-radius: 20px;
+    padding: 20px; text-align: center; max-width: 720px; max-height: 92vh; overflow-y: auto;
+  }
+  .transition-content h2 { color: #ffd966; font-size: 1.5em; margin-bottom: 10px; }
+  .transition-content p { color: #c9a961; font-size: 0.92em; margin-bottom: 10px; }
+  .result-message { border-radius: 10px; padding: 8px; margin: 8px 0; font-size: 0.92em; }
+  .result-message.success { background: rgba(42, 122, 42, 0.35); border: 2px solid #2a7a2a; color: #90EE90; }
+  .result-message.error { background: rgba(192, 57, 43, 0.35); border: 2px solid #c0392b; color: #ff9999; }
+  .next-btn {
+    background: #4C97FF; color: white; border: 2px solid #ffd966;
+    padding: 8px 22px; border-radius: 10px; cursor: pointer; font-size: 1.05em;
+    transition: all 0.2s; margin-top: 8px;
+  }
+  .next-btn:hover { background: #5CA7FF; transform: scale(1.05); }
+
+  .card-stage {
+    width: 600px; height: 360px; margin: 10px auto; position: relative;
+    border: 3px solid #c9a961; border-radius: 12px; overflow: hidden; background: #1a1a3a;
+  }
+  
+  .card-element { position: absolute; transition: all 1s ease; }
+  .snow-falling { animation: snowFall 4s linear infinite; }
+  @keyframes snowFall {
+    0% { transform: translateY(-30px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(400px) rotate(360deg); opacity: 0.4; }
+  }
+  .tree-blinking { animation: treeBlink 1.5s ease-in-out infinite; }
+  @keyframes treeBlink {
+    0%, 100% { filter: hue-rotate(0deg) brightness(1); }
+    50% { filter: hue-rotate(200deg) brightness(1.4); }
+  }
+  .santa-walking { animation: santaWalk 10s linear infinite; }
+  @keyframes santaWalk { 0% { left: -80px; } 60% { left: 55%; } 100% { left: 55%; } }
+  .gift-bouncing { animation: giftBounce 1.2s ease-in-out infinite; }
+  @keyframes giftBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+  .firework-popping { animation: fireworkPop 2s ease-out infinite; }
+  @keyframes fireworkPop {
+    0% { transform: scale(0.2); opacity: 0; }
+    30% { transform: scale(1.2); opacity: 1; }
+    70% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.3); opacity: 0; }
+  }
+  .text-rising { animation: textRise 5s ease-out forwards; }
+  @keyframes textRise {
+    0% { bottom: -60px; opacity: 0; }
+    20% { bottom: -60px; opacity: 0; }
+    60% { bottom: 45%; opacity: 1; }
+    100% { bottom: 45%; opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="garland"></div>
+
+<div class="container">
+  <h1>🎄 Собери новогоднюю открытку! 🎄</h1>
+
+  <div class="game-screen" id="game-screen">
+    <div class="game-header">
+      <button class="back-btn" id="back-btn">← Начать заново</button>
+      <div class="progress" id="progress">Уровень 1 из 15</div>
+    </div>
+
+    <div class="game-content">
+      <div class="question-area">
+        <div class="level-title" id="level-title">Уровень 1</div>
+        <div class="level-desc" id="level-desc"></div>
+        <div class="question-text" id="question-text">Загрузка...</div>
+        <div id="task-info-container"></div>
+        <div id="answers-container" style="flex: 1; display: flex; flex-direction: column; min-height: 0;"></div>
+        <div class="throw-area">
+          <div class="throw-btn" id="throw-btn">🎯</div>
+          <div class="power-indicator" id="power-indicator">
+            <div class="power-bar"></div><div class="power-bar"></div>
+            <div class="power-bar"></div><div class="power-bar"></div>
+            <div class="power-bar"></div>
+          </div>
+          <div class="throw-hint">Зажми и двигай мышь!</div>
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="program-area">
+          <div class="program-title">🧩 Программа:</div>
+          <div class="program-blocks" id="program-blocks">
+            <div style="color: #888; font-style: italic; font-size: 0.85em;">Здесь появятся блоки...</div>
+          </div>
+        </div>
+        <div id="counter-container"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="transition-screen" id="transition-screen">
+  <div class="transition-content">
+    <h2 id="transition-title">Отлично! 🎉</h2>
+    <div id="result-message-container"></div>
+    <div class="card-stage" id="card-stage"></div>
+    <p id="transition-text">Смотри, как работает твоя программа!</p>
+    <button class="next-btn" id="continue-btn">Продолжить →</button>
+  </div>
+</div>
+
+<svg id="trajectory-svg">
+  <path class="trajectory-line" id="trajectory-path" />
+  <g id="crosshair-group">
+    <circle class="crosshair-circle" id="crosshair-circle" cx="0" cy="0" r="18" />
+    <line class="crosshair" id="ch-line-1" x1="-25" y1="0" x2="-10" y2="0" />
+    <line class="crosshair" id="ch-line-2" x1="10" y1="0" x2="25" y2="0" />
+    <line class="crosshair" id="ch-line-3" x1="0" y1="-25" x2="0" y2="-10" />
+    <line class="crosshair" id="ch-line-4" x1="0" y1="10" x2="0" y2="25" />
+  </g>
+</svg>
+
+<script>
+const levels = [
+  {
+    title: "Уровень 1: Выбери фон", desc: "Выбери фон для открытки", type: "choice",
+    question: "Какой фон для новогодней открытки?",
+    options: [
+      { text: "🌙 Ночное небо", color: "#1a1a3a", bg: "linear-gradient(180deg, #0a0a2a 0%, #1a1a4a 100%)" },
+      { text: "🌆 Вечерний город", color: "#4a2a4a", bg: "linear-gradient(180deg, #2a1a3a 0%, #4a2a5a 100%)" },
+      { text: "🌲 Зимний лес", color: "#1a3a2a", bg: "linear-gradient(180deg, #0a2a1a 0%, #1a4a2a 100%)" },
+      { text: "❄️ Снежная метель", color: "#2a3a4a", bg: "linear-gradient(180deg, #1a2a3a 0%, #3a4a5a 100%)" }
+    ],
+    action: "setBackground"
+  },
+  {
+    title: "Уровень 2: Программа создания снежинок", desc: "Снежинки-клоны должны создаваться постоянно", type: "program",
+    question: "Напиши программу: снежинки-клоны создаются каждые 0.5 секунды",
+    neededCount: 4,
+    correctBlocks: [
+      { text: "когда 🚩 нажат", color: "#FFBF00", shape: "hat" },
+      { text: "всегда", color: "#FFAB19", shape: "cblock" },
+      { text: "создать клон [снежинка]", color: "#FFAB19", shape: "stack" },
+      { text: "ждать 0.5 сек", color: "#FFAB19", shape: "stack" }
+    ],
+    wrongBlocks: [
+      { text: "повторить 10 раз", color: "#FFAB19", shape: "cblock" },
+      { text: "удалить клон", color: "#FFAB19", shape: "stack" },
+      { text: "повернуть на 15°", color: "#4C97FF", shape: "stack" }
+    ],
+    programType: "snowSpawner"
+  },
+  {
+    title: "Уровень 3: Выбери снежинку", desc: "Какая снежинка будет падать?", type: "choice",
+    question: "Выбери снежинку для открытки:",
+    options: [
+      { text: "❄️ Классическая", color: "#4C97FF", emoji: "❄️" },
+      { text: "❅ Пушистая", color: "#6CB4FF", emoji: "❅" },
+      { text: "❆ Сложная", color: "#8CC4FF", emoji: "❆" },
+      { text: "✻ Звёздочка", color: "#FFD700", emoji: "✻" }
+    ],
+    action: "setSnowflake"
+  },
+  {
+    title: "Уровень 4: Программа клонов снежинки", desc: "Клоны должны падать и исчезать у края", type: "program",
+    question: "Напиши программу для клона снежинки: появляется сверху, падает вниз, исчезает у края",
+    neededCount: 5,
+    correctBlocks: [
+      { text: "когда я начинаю как клон", color: "#FFBF00", shape: "hat" },
+      { text: "перейти в x: (случайно) y: 170", color: "#4C97FF", shape: "stack" },
+      { text: "повторять пока не <касается края?>", color: "#FFAB19", shape: "cblock" },
+      { text: "изменить y на -10", color: "#4C97FF", shape: "stack" },
+      { text: "удалить клон", color: "#FFAB19", shape: "stack" }
+    ],
+    wrongBlocks: [
+      { text: "всегда", color: "#FFAB19", shape: "cblock" },
+      { text: "сказать Привет", color: "#9966FF", shape: "stack" },
+      { text: "скрыть", color: "#9966FF", shape: "stack" }
+    ],
+    programType: "snowClone"
+  },
+  {
+    title: "Уровень 5: Выбери поздравление", desc: "Какой текст будет на открытке?", type: "choice",
+    question: "Какое поздравление написать?",
+    options: [
+      { text: "✨ С Новым Годом! ✨", color: "#FFD700", text: "С Новым Годом!" },
+      { text: "🎄 С Рождеством! 🎄", color: "#228B22", text: "С Рождеством!" },
+      { text: "🎅 С праздником! 🎅", color: "#DC143C", text: "С праздником!" },
+      { text: "❄️ С зимой! ❄️", color: "#4C97FF", text: "С зимой!" }
+    ],
+    action: "setText"
+  },
+  {
+    title: "Уровень 6: Программа текста", desc: "Текст должен появиться через 5 сек, подняться и остаться", type: "program",
+    question: "Напиши программу: через 5 секунд текст появляется снизу, поднимается наверх и остаётся",
+    neededCount: 4,
+    correctBlocks: [
+      { text: "когда 🚩 нажат", color: "#FFBF00", shape: "hat" },
+      { text: "ждать 5 сек", color: "#FFAB19", shape: "stack" },
+      { text: "показать", color: "#9966FF", shape: "stack" },
+      { text: "плавно перейти в y: 100 за 2 сек", color: "#4C97FF", shape: "stack" }
+    ],
+    wrongBlocks: [
+      { text: "скрыть", color: "#9966FF", shape: "stack" },
+      { text: "всегда", color: "#FFAB19", shape: "cblock" },
+      { text: "удалить клон", color: "#FFAB19", shape: "stack" }
+    ],
+    programType: "textRise"
+  },
+  {
+    title: "Уровень 7: Выбери ёлку", desc: "Какая ёлка украсит открытку?", type: "choice",
+    question: "Какая ёлка будет на открытке?",
+    options: [
+      { text: "🎄 Наряженная", color: "#228B22", emoji: "🎄" },
+      { text: "🌲 Сосна", color: "#006400", emoji: "🌲" },
+      { text: "🎋 Бамбук", color: "#9ACD32", emoji: "🎋" },
+      { text: "🌴 Пальма", color: "#32CD32", emoji: "🌴" }
+    ],
+    action: "setTree"
+  },
+  {
+    title: "Уровень 8: Программа ёлки", desc: "Ёлка должна мигать разными цветами", type: "program",
+    question: "Напиши программу: ёлка постоянно меняет цвет (эффект гирлянды)",
+    neededCount: 3,
+    correctBlocks: [
+      { text: "когда 🚩 нажат", color: "#FFBF00", shape: "hat" },
+      { text: "всегда", color: "#FFAB19", shape: "cblock" },
+      { text: "изменить эффект [цвет] на 25", color: "#9966FF", shape: "stack" }
+    ],
+    wrongBlocks: [
+      { text: "изменить размер на 10", color: "#9966FF", shape: "stack" },
+      { text: "повторить 10 раз", color: "#FFAB19", shape: "cblock" },
+      { text: "повернуть на 15°", color: "#4C97FF", shape: "stack" }
+    ],
+    programType: "treeBlink"
+  },
+  {
+    title: "Уровень 9: Выбери Деда Мороза", desc: "Кто будет на открытке?", type: "choice",
+    question: "Кто будет двигаться по открытке?",
+    options: [
+      { text: "🎅 Дед Мороз", color: "#DC143C", emoji: "🎅" },
+      { text: "🤶 Снегурочка", color: "#4169E1", emoji: "🤶" },
+      { text: "⛄ Снеговик", color: "#F0F8FF", emoji: "⛄" },
+      { text: "🦌 Олень", color: "#8B4513", emoji: "🦌" }
+    ],
+    action: "setSanta"
+  },
+  {
+    title: "Уровень 10: Программа Деда Мороза", desc: "Дед Мороз должен появиться и идти вправо", type: "program",
+    question: "Напиши программу: Дед Мороз появляется слева, идёт вправо и останавливается у ёлки",
+    neededCount: 5,
+    correctBlocks: [
+      { text: "когда 🚩 нажат", color: "#FFBF00", shape: "hat" },
+      { text: "перейти в x: -250 y: -50", color: "#4C97FF", shape: "stack" },
+      { text: "показать", color: "#9966FF", shape: "stack" },
+      { text: "повторять пока x < 100", color: "#FFAB19", shape: "cblock" },
+      { text: "изменить x на 5", color: "#4C97FF", shape: "stack" }
+    ],
+    wrongBlocks: [
+      { text: "всегда", color: "#FFAB19", shape: "cblock" },
+      { text: "скрыть", color: "#9966FF", shape: "stack" },
+      { text: "удалить клон", color: "#FFAB19", shape: "stack" }
+    ],
+    programType: "santaWalk"
+  },
+  {
+    title: "Уровень 11: Выбери подарок", desc: "Какие подарки будет выкидывать Дед Мороз?", type: "choice",
+    question: "Какие подарки под ёлкой?",
+    options: [
+      { text: "🎁 Красный", color: "#DC143C", emoji: "🎁" },
+      { text: "🎀 Розовый", color: "#FF69B4", emoji: "🎀" },
+      { text: "📦 Синий", color: "#4169E1", emoji: "📦" },
+      { text: "🛍️ Зелёный", color: "#32CD32", emoji: "🛍️" }
+    ],
+    action: "setGift"
+  },
+  {
+    title: "Уровень 12: Программа подарков от Деда Мороза", desc: "Дед Мороз выкидывает 5 подарков", type: "program",
+    question: "Добавь в программу: когда Дед Мороз дошёл до ёлки, он выкидывает 5 подарков",
+    neededCount: 4,
+    correctBlocks: [
+      { text: "повторить 5 раз", color: "#FFAB19", shape: "cblock" },
+      { text: "создать клон [подарок]", color: "#FFAB19", shape: "stack" },
+      { text: "ждать 0.3 сек", color: "#FFAB19", shape: "stack" },
+      { text: "изменить x клона на (случайно)", color: "#4C97FF", shape: "stack" }
+    ],
+    wrongBlocks: [
+      { text: "всегда", color: "#FFAB19", shape: "cblock" },
+      { text: "идти 10 шагов", color: "#4C97FF", shape: "stack" },
+      { text: "скрыть", color: "#9966FF", shape: "stack" }
+    ],
+    programType: "giftThrow"
+  },
+  {
+    title: "Уровень 13: Программа подарков (подпрыгивание)", desc: "Подарки должны подпрыгивать", type: "program",
+    question: "Напиши программу для клона подарка: он появляется и подпрыгивает",
+    neededCount: 4,
+    correctBlocks: [
+      { text: "когда я начинаю как клон", color: "#FFBF00", shape: "hat" },
+      { text: "показать", color: "#9966FF", shape: "stack" },
+      { text: "всегда", color: "#FFAB19", shape: "cblock" },
+      { text: "изменить y на 10, потом на -10", color: "#4C97FF", shape: "stack" }
+    ],
+    wrongBlocks: [
+      { text: "удалить клон", color: "#FFAB19", shape: "stack" },
+      { text: "перейти в x: 0 y: 0", color: "#4C97FF", shape: "stack" },
+      { text: "повернуть на 90°", color: "#4C97FF", shape: "stack" }
+    ],
+    programType: "giftBounce"
+  },
+  {
+    title: "Уровень 14: Выбери салют", desc: "Какой салют будет в небе?", type: "choice",
+    question: "Какой салют в небе?",
+    options: [
+      { text: "🎆 Разноцветный", color: "#FF1493", emoji: "🎆" },
+      { text: "🎇 Золотой", color: "#FFD700", emoji: "🎇" },
+      { text: "✨ Серебряный", color: "#C0C0C0", emoji: "✨" },
+      { text: "💫 Звёздный", color: "#9370DB", emoji: "💫" }
+    ],
+    action: "setFirework"
+  },
+  {
+    title: "Уровень 15: Программа салюта", desc: "Клоны салюта появляются маленькими, вырастают и исчезают", type: "program",
+    question: "Напиши программу для клона салюта: появляется маленьким, вырастает, потом исчезает",
+    neededCount: 5,
+    correctBlocks: [
+      { text: "когда я начинаю как клон", color: "#FFBF00", shape: "hat" },
+      { text: "установить размер 20%", color: "#9966FF", shape: "stack" },
+      { text: "повторить 10 раз", color: "#FFAB19", shape: "cblock" },
+      { text: "изменить размер на 10", color: "#9966FF", shape: "stack" },
+      { text: "удалить клон", color: "#FFAB19", shape: "stack" }
+    ],
+    wrongBlocks: [
+      { text: "всегда", color: "#FFAB19", shape: "cblock" },
+      { text: "идти 10 шагов", color: "#4C97FF", shape: "stack" },
+      { text: "скрыть", color: "#9966FF", shape: "stack" }
+    ],
+    programType: "fireworkPop"
+  }
+];
+
+let currentLevel = 0;
+let collectedBlocks = [];
+let cardState = { 
+  background: null, snowflake: null, tree: null, santa: null, 
+  gift: null, firework: null, text: null,
+  snowSpawner: false, snowClone: false,
+  textRise: false, treeBlink: false,
+  santaWalk: false, giftThrow: false, giftBounce: false,
+  fireworkPop: false
+};
+let isThrowing = false;
+let isAnimating = false;
+let startMouseX = 0, startMouseY = 0;
+let aimX = 0, aimY = 0;
+let scatteredBlocksData = [];
+
+const gameScreen = document.getElementById('game-screen');
+const levelTitle = document.getElementById('level-title');
+const levelDesc = document.getElementById('level-desc');
+const questionText = document.getElementById('question-text');
+const taskInfoContainer = document.getElementById('task-info-container');
+const answersContainer = document.getElementById('answers-container');
+const programBlocksEl = document.getElementById('program-blocks');
+const counterContainer = document.getElementById('counter-container');
+const progressEl = document.getElementById('progress');
+const throwBtn = document.getElementById('throw-btn');
+const trajectorySvg = document.getElementById('trajectory-svg');
+const trajectoryPath = document.getElementById('trajectory-path');
+const crosshairGroup = document.getElementById('crosshair-group');
+const crosshairCircle = document.getElementById('crosshair-circle');
+const chLine1 = document.getElementById('ch-line-1');
+const chLine2 = document.getElementById('ch-line-2');
+const chLine3 = document.getElementById('ch-line-3');
+const chLine4 = document.getElementById('ch-line-4');
+const powerIndicator = document.getElementById('power-indicator');
+const powerBars = powerIndicator.querySelectorAll('.power-bar');
+const transitionScreen = document.getElementById('transition-screen');
+const transitionTitle = document.getElementById('transition-title');
+const transitionText = document.getElementById('transition-text');
+const cardStage = document.getElementById('card-stage');
+const continueBtn = document.getElementById('continue-btn');
+const resultMessageContainer = document.getElementById('result-message-container');
+
+function showLevel() {
+  const lvl = levels[currentLevel];
+  progressEl.textContent = `Уровень ${currentLevel + 1} из ${levels.length}`;
+  levelTitle.textContent = lvl.title;
+  levelDesc.textContent = lvl.desc;
+  gameScreen.style.display = 'flex';
+  
+  taskInfoContainer.innerHTML = '';
+  answersContainer.innerHTML = '';
+  counterContainer.innerHTML = '';
+  scatteredBlocksData = [];
+  
+  if (lvl.type === 'choice') showChoiceQuestion(lvl);
+  else if (lvl.type === 'program') showProgramQuestion(lvl);
+}
+
+function showChoiceQuestion(lvl) {
+  questionText.textContent = lvl.question;
+  const grid = document.createElement('div');
+  grid.className = 'answers-grid';
+  lvl.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'answer-block';
+    div.style.background = opt.color;
+    div.textContent = opt.text;
+    div.dataset.idx = i;
+    grid.appendChild(div);
+  });
+  answersContainer.appendChild(grid);
+  programBlocksEl.innerHTML = '<div style="color: #888; font-style: italic; font-size: 0.85em;">Выбери элемент...</div>';
+}
+
+function showProgramQuestion(lvl) {
+  questionText.textContent = lvl.question;
+  
+  const taskInfo = document.createElement('div');
+  taskInfo.className = 'task-info';
+  taskInfo.innerHTML = `📝 Нужно <b>${lvl.neededCount} блоков</b>. Бросай снежок!`;
+  taskInfoContainer.appendChild(taskInfo);
+  
+  const counter = document.createElement('div');
+  counter.className = 'counter-display';
+  counter.id = 'block-counter';
+  counter.textContent = `Блоков: 0 / ${lvl.neededCount}`;
+  counterContainer.appendChild(counter);
+  
+  const scatteredArea = document.createElement('div');
+  scatteredArea.className = 'scattered-area';
+  answersContainer.appendChild(scatteredArea);
+  
+  const allBlocks = [
+    ...lvl.correctBlocks.map(b => ({ ...b, isCorrect: true })),
+    ...lvl.wrongBlocks.map(b => ({ ...b, isCorrect: false }))
+  ];
+  shuffleArray(allBlocks);
+  
+  // Ждём пока область получит реальные размеры
+  setTimeout(() => {
+    const cols = 3;
+    const rows = Math.ceil(allBlocks.length / cols);
+    const colW = 100 / cols;
+    const rowH = 100 / rows;
+    
+    allBlocks.forEach((block, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      
+      // Центр ячейки + небольшой джиттер, затем зажим в безопасные границы
+      let leftPct = (col + 0.5) * colW + (Math.random() * 6 - 3);
+      let topPct  = (row + 0.5) * rowH + (Math.random() * 5 - 2.5);
+      leftPct = Math.max(14, Math.min(86, leftPct));
+      topPct  = Math.max(14, Math.min(86, topPct));
+      
+      const div = document.createElement('div');
+      div.className = `scattered-block shape-${block.shape}`;
+      div.style.background = block.color;
+      
+      if (block.shape === 'cblock') {
+        const pocket = document.createElement('div');
+        pocket.className = 'c-pocket';
+        div.appendChild(pocket);
+      }
+      if (block.shape === 'condition') {
+        const textSpan = document.createElement('span');
+        textSpan.textContent = block.text.replace('<', '').replace('>', '');
+        const diamond = document.createElement('span');
+        diamond.className = 'diamond';
+        div.appendChild(textSpan);
+        div.appendChild(diamond);
+      } else {
+        div.textContent = block.text;
+      }
+      
+      div.style.left = leftPct + '%';
+      div.style.top = topPct + '%';
+      div.dataset.blockIndex = i;
+      div.dataset.isCorrect = block.isCorrect;
+      
+      scatteredBlocksData.push({ element: div, block: block, used: false });
+      scatteredArea.appendChild(div);
+    });
+  }, 60);
+  
+  programBlocksEl.innerHTML = '<div style="color: #888; font-style: italic; font-size: 0.85em;">Бросай снежок!</div>';
+}
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function renderProgramBlocks() {
+  const lvl = levels[currentLevel];
+  programBlocksEl.innerHTML = '';
+  if (collectedBlocks.length === 0) {
+    programBlocksEl.innerHTML = '<div style="color: #888; font-style: italic; font-size: 0.85em;">Бросай снежок!</div>';
+    return;
+  }
+  const sorted = [...collectedBlocks].sort((a, b) => {
+    const idxA = lvl.correctBlocks.findIndex(cb => cb.text === a.text);
+    const idxB = lvl.correctBlocks.findIndex(cb => cb.text === b.text);
+    return idxA - idxB;
+  });
+  let inCBlock = false;
+  sorted.forEach((block) => {
+    const div = document.createElement('div');
+    div.className = `scratch-block shape-${block.shape}`;
+    div.style.background = block.color;
+    if (inCBlock && block.shape !== 'cblock') div.classList.add('indented');
+    if (block.shape === 'cblock') {
+      const pocket = document.createElement('div');
+      pocket.className = 'c-pocket';
+      div.appendChild(pocket);
+      inCBlock = true;
+    }
+    if (block.shape === 'condition') {
+      const textSpan = document.createElement('span');
+      textSpan.textContent = block.text.replace('<', '').replace('>', '');
+      const diamond = document.createElement('span');
+      diamond.className = 'diamond';
+      div.appendChild(textSpan);
+      div.appendChild(diamond);
+    } else {
+      div.textContent = block.text;
+    }
+    programBlocksEl.appendChild(div);
+  });
+}
+
+function updateCounter() {
+  const counter = document.getElementById('block-counter');
+  if (counter) {
+    const lvl = levels[currentLevel];
+    counter.textContent = `Блоков: ${collectedBlocks.length} / ${lvl.neededCount}`;
+  }
+}
+
+throwBtn.addEventListener('mousedown', startThrow);
+throwBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startThrow(e.touches[0]); });
+document.addEventListener('mousemove', (e) => { if (isThrowing) updateAim(e.clientX, e.clientY); });
+document.addEventListener('touchmove', (e) => {
+  if (isThrowing) { e.preventDefault(); updateAim(e.touches[0].clientX, e.touches[0].clientY); }
+}, { passive: false });
+document.addEventListener('mouseup', endThrow);
+document.addEventListener('touchend', endThrow);
+
+function startThrow(e) {
+  if (isAnimating) return;
+  isThrowing = true;
+  throwBtn.classList.add('pressing');
+  powerIndicator.classList.add('visible');
+  startMouseX = e.clientX;
+  startMouseY = e.clientY;
+  const btnRect = throwBtn.getBoundingClientRect();
+  const answersRect = answersContainer.getBoundingClientRect();
+  aimX = btnRect.left + btnRect.width / 2;
+  aimY = answersRect.bottom - 50;
+  trajectorySvg.style.display = 'block';
+  crosshairGroup.style.display = 'block';
+  updateTrajectory(0, 0);
+}
+
+function updateAim(mouseX, mouseY) {
+  const deltaX = mouseX - startMouseX;
+  const deltaY = mouseY - startMouseY;
+  const btnRect = throwBtn.getBoundingClientRect();
+  const centerX = btnRect.left + btnRect.width / 2;
+  const answersRect = answersContainer.getBoundingClientRect();
+  const lowerRowY = answersRect.bottom - 50;
+  aimX = Math.max(50, Math.min(window.innerWidth - 50, centerX + deltaX * 2.5));
+  aimY = Math.max(50, Math.min(window.innerHeight - 50, lowerRowY + deltaY * 1.5));
+  const totalDistance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+  const power = Math.min(totalDistance / 250, 1);
+  const activeBars = Math.ceil(power * 5);
+  powerBars.forEach((bar, i) => bar.classList.toggle('active', i < activeBars));
+  updateTrajectory(deltaX, deltaY);
+}
+
+function updateTrajectory(deltaX, deltaY) {
+  const btnRect = throwBtn.getBoundingClientRect();
+  const startX_pos = btnRect.left + btnRect.width / 2;
+  const startY_pos = btnRect.top + btnRect.height / 2;
+  const endX = aimX, endY = aimY;
+  const midX = (startX_pos + endX) / 2;
+  const totalDistance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+  const arcHeight = 60 + totalDistance * 0.2;
+  const midY = Math.min(startY_pos, endY) - arcHeight;
+  trajectoryPath.setAttribute('d', `M ${startX_pos} ${startY_pos} Q ${midX} ${midY} ${endX} ${endY}`);
+  crosshairCircle.setAttribute('cx', endX);
+  crosshairCircle.setAttribute('cy', endY);
+  chLine1.setAttribute('x1', endX - 25); chLine1.setAttribute('x2', endX - 10);
+  chLine1.setAttribute('y1', endY); chLine1.setAttribute('y2', endY);
+  chLine2.setAttribute('x1', endX + 10); chLine2.setAttribute('x2', endX + 25);
+  chLine2.setAttribute('y1', endY); chLine2.setAttribute('y2', endY);
+  chLine3.setAttribute('x1', endX); chLine3.setAttribute('x2', endX);
+  chLine3.setAttribute('y1', endY - 25); chLine3.setAttribute('y2', endY - 10);
+  chLine4.setAttribute('x1', endX); chLine4.setAttribute('x2', endX);
+  chLine4.setAttribute('y1', endY + 10); chLine4.setAttribute('y2', endY + 25);
+}
+
+function endThrow() {
+  if (!isThrowing) return;
+  isThrowing = false;
+  throwBtn.classList.remove('pressing');
+  powerIndicator.classList.remove('visible');
+  trajectorySvg.style.display = 'none';
+  crosshairGroup.style.display = 'none';
+  if (!isAnimating) launchSnowball();
+}
+
+function launchSnowball() {
+  if (isAnimating) return;
+  isAnimating = true;
+  const snowball = document.createElement('div');
+  snowball.className = 'flying-snowball';
+  const btnRect = throwBtn.getBoundingClientRect();
+  const startX_pos = btnRect.left + btnRect.width / 2;
+  const startY_pos = btnRect.top + btnRect.height / 2;
+  const endX = aimX, endY = aimY;
+  snowball.style.left = startX_pos - 16 + 'px';
+  snowball.style.top = startY_pos - 16 + 'px';
+  document.body.appendChild(snowball);
+  const answersRect = answersContainer.getBoundingClientRect();
+  const lowerRowY = answersRect.bottom - 50;
+  const deltaX = (endX - (btnRect.left + btnRect.width / 2)) / 2.5;
+  const deltaY = (endY - lowerRowY) / 1.5;
+  const totalDistance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+  const arcHeight = 60 + totalDistance * 0.2;
+  const midX = (startX_pos + endX) / 2;
+  const midY = Math.min(startY_pos, endY) - arcHeight;
+  const duration = 600;
+  const startTime = performance.now();
+  function animate(currentTime) {
+    const progress = Math.min((currentTime - startTime) / duration, 1);
+    const t = progress;
+    const x = (1-t)*(1-t)*startX_pos + 2*(1-t)*t*midX + t*t*endX;
+    const y = (1-t)*(1-t)*startY_pos + 2*(1-t)*t*midY + t*t*endY;
+    snowball.style.left = x - 16 + 'px';
+    snowball.style.top = y - 16 + 'px';
+    if (progress < 1) requestAnimationFrame(animate);
+    else { snowball.remove(); checkLanding(endX, endY); }
+  }
+  requestAnimationFrame(animate);
+}
+
+function checkLanding(x, y) {
+  const lvl = levels[currentLevel];
+  if (lvl.type === 'choice') {
+    const blocks = answersContainer.querySelectorAll('.answer-block');
+    let hitBlock = null, hitIdx = -1;
+    blocks.forEach((block, i) => {
+      const rect = block.getBoundingClientRect();
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) { hitBlock = block; hitIdx = i; }
+    });
+    if (hitBlock) {
+      hitBlock.classList.add('selected');
+      applyChoice(lvl.options[hitIdx]);
+      isAnimating = false;
+      setTimeout(() => showTransition(true), 1000);
+    } else { showMissMessage(x, y); isAnimating = false; }
+  } else if (lvl.type === 'program') {
+    let hitData = null;
+    for (const data of scatteredBlocksData) {
+      if (data.used) continue;
+      const rect = data.element.getBoundingClientRect();
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) { hitData = data; break; }
+    }
+    if (hitData) {
+      hitData.used = true;
+      hitData.element.classList.add('used');
+      collectedBlocks.push(hitData.block);
+      renderProgramBlocks();
+      updateCounter();
+      isAnimating = false;
+      if (collectedBlocks.length >= lvl.neededCount) setTimeout(() => checkProgramResult(), 700);
+    } else { showMissMessage(x, y); isAnimating = false; }
+  }
+}
+
+function checkProgramResult() {
+  const lvl = levels[currentLevel];
+  let correctCount = 0;
+  const collectedTexts = collectedBlocks.map(b => b.text);
+  lvl.correctBlocks.forEach(cb => { if (collectedTexts.includes(cb.text)) correctCount++; });
+  const allCorrect = correctCount === lvl.neededCount;
+  if (allCorrect) showTransition(true, `Все ${lvl.neededCount} блоков правильные! 🎉`);
+  else showTransition(false, `Добавлено ${lvl.neededCount} блоков, но ${lvl.neededCount - correctCount} неправильные. Правильных: ${correctCount} из ${lvl.neededCount}.`);
+}
+
+function applyChoice(option) {
+  const lvl = levels[currentLevel];
+  if (lvl.action === 'setBackground') cardState.background = option.bg;
+  else if (lvl.action === 'setSnowflake') cardState.snowflake = option.emoji;
+  else if (lvl.action === 'setTree') cardState.tree = option.emoji;
+  else if (lvl.action === 'setSanta') cardState.santa = option.emoji;
+  else if (lvl.action === 'setGift') cardState.gift = option.emoji;
+  else if (lvl.action === 'setFirework') cardState.firework = option.emoji;
+  else if (lvl.action === 'setText') cardState.text = option.text;
+}
+
+function showTransition(success, customMessage) {
+  transitionTitle.textContent = success ? 'Отлично! 🎉' : 'Есть ошибки 😕';
+  resultMessageContainer.innerHTML = '';
+  if (customMessage) {
+    const msg = document.createElement('div');
+    msg.className = 'result-message ' + (success ? 'success' : 'error');
+    msg.textContent = customMessage;
+    resultMessageContainer.appendChild(msg);
+  }
+  const lvl = levels[currentLevel];
+  if (success && lvl.type === 'program' && lvl.programType) cardState[lvl.programType] = true;
+  runCardAnimation();
+  if (success) {
+    continueBtn.textContent = currentLevel + 1 < levels.length ? 'Продолжить →' : '🔄 Начать заново';
+    continueBtn.onclick = handleContinue;
+  } else {
+    continueBtn.textContent = '🔄 Попробовать снова';
+    continueBtn.onclick = handleRetry;
+  }
+  transitionScreen.classList.add('show');
+}
+
+function runCardAnimation() {
+  cardStage.innerHTML = '';
+  cardStage.style.background = cardState.background || 'linear-gradient(180deg, #0a0a2a 0%, #1a1a4a 100%)';
+  if (cardState.snowflake && cardState.snowSpawner && cardState.snowClone) {
+    for (let i = 0; i < 20; i++) {
+      const snow = document.createElement('div');
+      snow.className = 'card-element snow-falling';
+      snow.textContent = cardState.snowflake;
+      snow.style.left = Math.random() * 95 + '%';
+      snow.style.top = '-30px';
+      snow.style.fontSize = '1.4em';
+      snow.style.animationDelay = (i * 0.3) + 's';
+      snow.style.animationDuration = (3 + Math.random() * 2) + 's';
+      cardStage.appendChild(snow);
+    }
+  } else if (cardState.snowflake) {
+    for (let i = 0; i < 8; i++) {
+      const snow = document.createElement('div');
+      snow.className = 'card-element';
+      snow.textContent = cardState.snowflake;
+      snow.style.left = Math.random() * 90 + 5 + '%';
+      snow.style.top = Math.random() * 80 + '%';
+      snow.style.fontSize = '1.3em';
+      snow.style.opacity = '0.7';
+      cardStage.appendChild(snow);
+    }
+  }
+  if (cardState.tree) {
+    const tree = document.createElement('div');
+    tree.className = 'card-element';
+    tree.textContent = cardState.tree;
+    tree.style.left = '50%';
+    tree.style.bottom = '40px';
+    tree.style.transform = 'translateX(-50%)';
+    tree.style.fontSize = '4.5em';
+    if (cardState.treeBlink) tree.classList.add('tree-blinking');
+    cardStage.appendChild(tree);
+  }
+  if (cardState.santa) {
+    const santa = document.createElement('div');
+    santa.className = 'card-element';
+    santa.textContent = cardState.santa;
+    santa.style.top = '55%';
+    santa.style.transform = 'translateY(-50%)';
+    santa.style.fontSize = '3.5em';
+    if (cardState.santaWalk) santa.classList.add('santa-walking');
+    else santa.style.left = '10%';
+    cardStage.appendChild(santa);
+  }
+  if (cardState.gift) {
+    for (let i = 0; i < 5; i++) {
+      const gift = document.createElement('div');
+      gift.className = 'card-element';
+      gift.textContent = cardState.gift;
+      gift.style.left = (30 + i * 9) + '%';
+      gift.style.bottom = '15px';
+      gift.style.fontSize = '2.2em';
+      if (cardState.giftBounce) { gift.classList.add('gift-bouncing'); gift.style.animationDelay = (i * 0.15) + 's'; }
+      cardStage.appendChild(gift);
+    }
+  }
+  if (cardState.firework) {
+    for (let i = 0; i < 10; i++) {
+      const fw = document.createElement('div');
+      fw.className = 'card-element';
+      fw.textContent = cardState.firework;
+      fw.style.left = (5 + Math.random() * 85) + '%';
+      fw.style.top = (5 + Math.random() * 45) + '%';
+      fw.style.fontSize = '2.5em';
+      if (cardState.fireworkPop) {
+        fw.classList.add('firework-popping');
+        fw.style.animationDelay = (Math.random() * 2) + 's';
+        fw.style.animationDuration = (1.5 + Math.random()) + 's';
+      }
+      cardStage.appendChild(fw);
+    }
+  }
+  if (cardState.text) {
+    const text = document.createElement('div');
+    text.className = 'card-element';
+    text.textContent = cardState.text;
+    text.style.left = '50%';
+    text.style.transform = 'translateX(-50%)';
+    text.style.fontSize = '2.2em';
+    text.style.color = '#ffd966';
+    text.style.fontWeight = 'bold';
+    text.style.textShadow = '0 0 15px rgba(255, 217, 102, 0.9), 2px 2px 4px rgba(0,0,0,0.8)';
+    text.style.whiteSpace = 'nowrap';
+    if (cardState.textRise) { text.classList.add('text-rising'); text.style.bottom = '-60px'; }
+    else { text.style.bottom = '45%'; text.style.opacity = '1'; }
+    cardStage.appendChild(text);
+  }
+}
+
+function handleContinue() {
+  transitionScreen.classList.remove('show');
+  collectedBlocks = [];
+  if (currentLevel + 1 < levels.length) { currentLevel++; showLevel(); }
+  else showFinalCard();
+}
+
+function handleRetry() {
+  transitionScreen.classList.remove('show');
+  collectedBlocks = [];
+  scatteredBlocksData.forEach(d => { d.used = false; d.element.classList.remove('used'); });
+  renderProgramBlocks();
+  updateCounter();
+}
+
+function showFinalCard() {
+  transitionTitle.textContent = '🎄 Твоя открытка готова! 🎄';
+  resultMessageContainer.innerHTML = '';
+  transitionText.textContent = 'Все программы работают! Поздравляем!';
+  runCardAnimation();
+  continueBtn.textContent = '🔄 Начать заново';
+  continueBtn.onclick = () => {
+    currentLevel = 0;
+    collectedBlocks = [];
+    cardState = { background: null, snowflake: null, tree: null, santa: null, gift: null, firework: null, text: null, snowSpawner: false, snowClone: false, textRise: false, treeBlink: false, santaWalk: false, giftThrow: false, giftBounce: false, fireworkPop: false };
+    transitionScreen.classList.remove('show');
+    showLevel();
+  };
+  transitionScreen.classList.add('show');
+}
+
+function showMissMessage(x, y) {
+  const msg = document.createElement('div');
+  msg.className = 'miss-message';
+  msg.textContent = 'Мимо! 🎯';
+  msg.style.left = x + 'px';
+  msg.style.top = y + 'px';
+  msg.style.transform = 'translate(-50%, -50%)';
+  document.body.appendChild(msg);
+  setTimeout(() => msg.remove(), 1200);
+}
+
+document.getElementById('back-btn').addEventListener('click', () => {
+  if (confirm('Начать заново?')) {
+    currentLevel = 0;
+    collectedBlocks = [];
+    cardState = { background: null, snowflake: null, tree: null, santa: null, gift: null, firework: null, text: null, snowSpawner: false, snowClone: false, textRise: false, treeBlink: false, santaWalk: false, giftThrow: false, giftBounce: false, fireworkPop: false };
+    showLevel();
+  }
+});
+
+(function makeSnow() {
+  const flakes = ['❄','❅','❆','✻','✼','*'];
+  for (let i = 0; i < 25; i++) {
+    const s = document.createElement('div');
+    s.className = 'snowflake-bg';
+    s.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.fontSize = (Math.random() * 12 + 8) + 'px';
+    s.style.animationDuration = (Math.random() * 8 + 6) + 's';
+    s.style.animationDelay = (Math.random() * 10) + 's';
+    s.style.opacity = Math.random() * 0.6 + 0.3;
+    document.body.appendChild(s);
+  }
+})();
+
+showLevel();
+</script>
+</body>
+</html>
